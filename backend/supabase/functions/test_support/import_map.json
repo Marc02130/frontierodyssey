@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "serve": "./serve_shim.ts",
+    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2.49.4",
+    "@huggingface/inference": "https://esm.sh/@huggingface/inference@3.10.0"
+  }
+}
