@@ -3,12 +3,22 @@ import { serve } from 'serve';
 import { InferenceClient } from '@huggingface/inference';
 import { createClient } from '@supabase/supabase-js';
 import { onboardingPrompt } from './prompts.ts';
+import {
+  authenticatedUserId,
+  createHourlyLimiter,
+  MODEL_CALLS_PER_HOUR,
+  MODEL_QUOTA_WINDOW_MS,
+  tooManyRequests,
+} from '../_shared/model_quota.ts';
 
 // Environment variables
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const HF_API_KEY = Deno.env.get('HF_API_KEY')!;
 const ONBOARD_HF_MODEL = Deno.env.get('ONBOARD_HF_MODEL')!;
+
+// Non-system messages sent to the model per call, including the new reply.
+const MAX_HISTORY_MESSAGES = 8;
 
 // CORS headers
 const CORS_HEADERS = {
@@ -20,11 +30,13 @@ const CORS_HEADERS = {
 // Initialize clients
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const hf = new InferenceClient(HF_API_KEY);
+const tryAcquireModelCall = createHourlyLimiter();
 
 // Validate input
-function validateInput(user_id: unknown, response: unknown): { valid: boolean, error?: string } {
-  if (!user_id || typeof user_id !== 'string') return { valid: false, error: 'Invalid user_id' };
-  if (response && (typeof response !== 'string' || response.length > 250)) return { valid: false, error: 'Invalid response' };
+function validateInput(response: unknown): { valid: boolean, error?: string } {
+  if (response && (typeof response !== 'string' || response.length > 250 || response.trim().length === 0)) {
+    return { valid: false, error: 'Invalid response' };
+  }
   return { valid: true };
 }
 
@@ -34,7 +46,7 @@ serve(async (req) => {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
 
-  let user_id: string | undefined;
+  let user_id: string | null = null;
   let response: string | undefined;
 
   try {
@@ -45,12 +57,19 @@ serve(async (req) => {
       });
     }
 
-    // Parse request
+    user_id = await authenticatedUserId(req, supabase);
+    if (!user_id) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Parse request; any user_id in the body is ignored in favour of the token's account.
     const body = await req.json();
-    user_id = body.user_id;
     response = body.response;
 
-    const validation = validateInput(user_id, response);
+    const validation = validateInput(response);
     if (!validation.valid) {
       return new Response(JSON.stringify({ error: validation.error }), {
         status: 400,
@@ -59,13 +78,16 @@ serve(async (req) => {
     }
 
     // Get or create conversation
-    let { data: conversation, error: convError } = await supabase
+    const { data: existing, error: convError } = await supabase
       .from('conversations')
       .select('conversation_id')
       .eq('user_id', user_id)
       .eq('topic_type', 'onboard')
-      .single();
-    if (convError || !conversation) {
+      .order('conversation_start_date', { ascending: true })
+      .limit(1);
+    if (convError) throw new Error('Failed to load conversation');
+    let conversation = existing?.[0];
+    if (!conversation) {
       const { data, error } = await supabase
         .from('conversations')
         .insert([{ user_id, topic_type: 'onboard' }])
@@ -75,16 +97,22 @@ serve(async (req) => {
       conversation = data;
     }
 
-    // Fetch conversation history
-    const { data: messages, error: msgError } = await supabase
-      .from('messages')
-      .select('sender_type, message')
-      .eq('conversation_id', conversation.conversation_id)
-      .order('message_date', { ascending: true });
-    if (msgError) throw new Error('Failed to fetch messages');
+    // Without a reply, only the opening greeting of an empty conversation calls the model.
+    if (!response) {
+      const { data: prior, error: priorError } = await supabase
+        .from('messages')
+        .select('message_id')
+        .eq('conversation_id', conversation.conversation_id)
+        .limit(1);
+      if (priorError) throw new Error('Failed to fetch messages');
+      if (prior && prior.length > 0) {
+        return new Response(JSON.stringify({ error: 'Invalid response' }), {
+          status: 400,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        });
+      }
+      if (!tryAcquireModelCall(user_id)) return tooManyRequests(CORS_HEADERS, { is_complete: false });
 
-    // If this is the very first request (no response and no messages), call AI with just the system prompt
-    if (!response && (!messages || messages.length === 0)) {
       const chatMessages = [{ role: 'system', content: onboardingPrompt }];
       const hfResult = await hf.chatCompletion({
         provider: 'hf-inference',
@@ -113,9 +141,57 @@ serve(async (req) => {
       });
     }
 
+    if (!tryAcquireModelCall(user_id)) return tooManyRequests(CORS_HEADERS, { is_complete: false });
+
+    // Store the reply before calling the model, then count this account's replies in the
+    // last hour. Each request counts after its own insert has committed, so the request
+    // that pushes the account past the cap always sees it, across function instances too.
+    const { data: reserved, error: reserveError } = await supabase
+      .from('messages')
+      .insert([
+        {
+          conversation_id: conversation.conversation_id,
+          user_id,
+          sender_type: 'student',
+          message_type: 'onboard_interests',
+          message: response,
+          is_draft: true,
+          topic: 'onboarding',
+        },
+      ])
+      .select('message_id')
+      .single();
+    if (reserveError || !reserved) throw new Error('Failed to store messages');
+
+    const { data: recentReplies, error: quotaError } = await supabase
+      .from('messages')
+      .select('message_id')
+      .eq('user_id', user_id)
+      .eq('topic', 'onboarding')
+      .eq('sender_type', 'student')
+      .gte('message_date', new Date(Date.now() - MODEL_QUOTA_WINDOW_MS).toISOString())
+      .limit(MODEL_CALLS_PER_HOUR + 1);
+    if (quotaError) throw new Error('Failed to check usage');
+    if ((recentReplies?.length ?? 0) > MODEL_CALLS_PER_HOUR) {
+      return tooManyRequests(CORS_HEADERS, { is_complete: false });
+    }
+
+    // Fetch only the most recent history
+    const { data: recent, error: msgError } = await supabase
+      .from('messages')
+      .select('message_id, sender_type, message')
+      .eq('conversation_id', conversation.conversation_id)
+      .order('message_date', { ascending: false })
+      .limit(MAX_HISTORY_MESSAGES);
+    if (msgError) throw new Error('Failed to fetch messages');
+    const history = (recent ?? [])
+      .filter((m) => m.message_id !== reserved.message_id)
+      .slice(0, MAX_HISTORY_MESSAGES - 1)
+      .reverse();
+
     // Build chat messages
     const chatMessages = [{ role: 'system', content: onboardingPrompt }];
-    messages.forEach(m => {
+    history.forEach(m => {
       chatMessages.push({ role: m.sender_type === 'student' ? 'user' : 'assistant', content: m.message });
     });
     chatMessages.push({ role: 'user', content: response });
@@ -131,17 +207,8 @@ serve(async (req) => {
 
     const aiMessage = hfResult.choices?.[0]?.message?.content?.trim() || 'What’s another subject or activity you enjoy? 😊';
 
-    // Store messages
+    // Store the AI message
     const { error: insertError } = await supabase.from('messages').insert([
-      {
-        conversation_id: conversation.conversation_id,
-        user_id,
-        sender_type: 'student',
-        message_type: 'onboard_interests',
-        message: response,
-        is_draft: true,
-        topic: 'onboarding',
-      },
       {
         conversation_id: conversation.conversation_id,
         user_id,
