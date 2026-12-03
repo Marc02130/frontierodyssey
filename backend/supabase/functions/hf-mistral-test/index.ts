@@ -1,15 +1,20 @@
 import { serve } from "serve";
 import { createClient } from "@supabase/supabase-js";
-import { authenticatedUserId, createHourlyLimiter, tooManyRequests } from "../_shared/model_quota.ts";
+import { authenticatedUser, reserveModelCall, tooManyRequests } from "../_shared/model_quota.ts";
 
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const tryAcquireModelCall = createHourlyLimiter();
 
 serve(async (req) => {
-  const userId = await authenticatedUserId(req, supabase);
-  if (!userId) {
+  const user = await authenticatedUser(req, supabase);
+  if (!user) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  if (user.appRole !== "admin") {
+    return new Response(JSON.stringify({ error: "Forbidden" }), {
+      status: 403,
       headers: { "Content-Type": "application/json" },
     });
   }
@@ -19,7 +24,16 @@ serve(async (req) => {
     return new Response("Missing Hugging Face API key", { status: 500 });
   }
 
-  if (!tryAcquireModelCall(userId)) return tooManyRequests({});
+  let allowed: boolean;
+  try {
+    allowed = await reserveModelCall(supabase, user.id, "hf-mistral-test");
+  } catch {
+    return new Response(JSON.stringify({ error: "Failed to check usage" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  if (!allowed) return tooManyRequests({});
 
   const body = {
     inputs: "What is the capital of France?",
