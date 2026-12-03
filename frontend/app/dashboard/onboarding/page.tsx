@@ -8,7 +8,6 @@ import { createClient } from '@/utils/supabase/client';
 const supabaseClient = createClient();
 
 const API_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/onboarding`;
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 type Message = { sender: 'ai' | 'student'; text: string };
 
@@ -55,10 +54,12 @@ export default function Onboarding() {
   async function fetchAIMessage(payload: { user_id: string; response?: string }, retry = 0) {
     setError(null);
     try {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session?.access_token) throw new Error('Not signed in');
       const res = await axios.post(API_URL, payload, {
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          Authorization: `Bearer ${session.access_token}`,
         },
       });
       const { message, is_complete } = res.data;
