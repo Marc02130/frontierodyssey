@@ -3,12 +3,30 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 export const MODEL_CALLS_PER_HOUR = 8;
 export const MODEL_QUOTA_WINDOW_MS = 60 * 60 * 1000;
 
+// Unverified payload, used only to refuse tokens that could never be a user
+// session (the anon and service-role keys) before any call to the auth server.
+function unverifiedClaims(token: string): Record<string, unknown> | null {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const claims = JSON.parse(atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, '=')));
+    return claims && typeof claims === 'object' ? claims : null;
+  } catch {
+    return null;
+  }
+}
+
 // Returns the account id from a verified user session token, or null. The anon
-// and service-role keys carry no `sub` and are rejected, and nothing from the
-// request body is consulted.
+// and service-role keys carry no `sub` and are rejected without leaving the
+// function, and nothing from the request body is consulted.
 export async function authenticatedUserId(req: Request, supabase: SupabaseClient): Promise<string | null> {
   const match = /^Bearer\s+(\S+)$/.exec(req.headers.get('Authorization') ?? '');
   if (!match) return null;
+  const unverified = unverifiedClaims(match[1]);
+  if (!unverified || unverified.role !== 'authenticated' || typeof unverified.sub !== 'string' || !unverified.sub) {
+    return null;
+  }
   try {
     const { data, error } = await supabase.auth.getClaims(match[1]);
     const claims = data?.claims;
