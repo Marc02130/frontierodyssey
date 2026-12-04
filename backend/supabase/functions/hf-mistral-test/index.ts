@@ -1,15 +1,25 @@
 import { serve } from "serve";
-import { createHourlyLimiter, tooManyRequests } from "../_shared/model_quota.ts";
+import { createClient } from "@supabase/supabase-js";
+import { authenticatedUser, reserveModelCall, tooManyRequests } from "../_shared/model_quota.ts";
 
 // Operator-only smoke test. The gateway accepts the public anon key and any user
 // session, so neither is a credential here: every request must carry the
 // separate HF_SMOKE_TEST_SECRET, and the function is disabled while it is unset.
+// A request that presents the secret must also be an admin session, and the
+// shared model_calls counter records the attempt before the provider is called.
 const SECRET_HEADER = "x-smoke-test-secret";
 const MIN_SECRET_LENGTH = 32;
 const HF_MODEL_URL =
   "https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct-v0.3";
 
-const tryAcquireModelCall = createHourlyLimiter();
+let supabase: ReturnType<typeof createClient> | undefined;
+
+function db(): ReturnType<typeof createClient> {
+  if (!supabase) {
+    supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  }
+  return supabase;
+}
 
 function json(body: Record<string, unknown>, status: number): Response {
   return new Response(JSON.stringify(body), {
@@ -35,10 +45,20 @@ async function hasSmokeTestSecret(req: Request): Promise<boolean> {
 serve(async (req) => {
   if (!(await hasSmokeTestSecret(req))) return json({ error: "Not found" }, 404);
 
+  const user = await authenticatedUser(req, db());
+  if (!user) return json({ error: "Unauthorized" }, 401);
+  if (user.appRole !== "admin") return json({ error: "Forbidden" }, 403);
+
   const HF_API_KEY = Deno.env.get("HF_API_KEY");
   if (!HF_API_KEY) return json({ error: "Server misconfigured" }, 500);
 
-  if (!tryAcquireModelCall("smoke-test")) return tooManyRequests({});
+  let allowed: boolean;
+  try {
+    allowed = await reserveModelCall(db(), user.id, "hf-mistral-test");
+  } catch {
+    return json({ error: "Failed to check usage" }, 500);
+  }
+  if (!allowed) return tooManyRequests({});
 
   const body = {
     inputs: "What is the capital of France?",

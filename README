@@ -111,6 +111,7 @@ Copy Client ID and Client Secret to Supabase Auth > Providers > Google.
 Deploy schema and RLS:supabase db push --file supabase/migrations/000001_initial_schema.sql
 supabase db push --file supabase/migrations/000002_user_profile.sql
 supabase db push --file supabase/migrations/000006_user_profile_rls.sql
+supabase db push --file supabase/migrations/000007_model_calls.sql
 
 
 Deploy edge functions (e.g., elo-update, interest-parser):supabase functions deploy elo-update

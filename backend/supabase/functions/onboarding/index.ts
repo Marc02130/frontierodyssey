@@ -3,13 +3,7 @@ import { serve } from 'serve';
 import { InferenceClient } from '@huggingface/inference';
 import { createClient } from '@supabase/supabase-js';
 import { onboardingPrompt } from './prompts.ts';
-import {
-  authenticatedUserId,
-  createHourlyLimiter,
-  MODEL_CALLS_PER_HOUR,
-  MODEL_QUOTA_WINDOW_MS,
-  tooManyRequests,
-} from '../_shared/model_quota.ts';
+import { authenticatedUserId, reserveModelCall, tooManyRequests } from '../_shared/model_quota.ts';
 
 // Environment variables
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -30,7 +24,6 @@ const CORS_HEADERS = {
 // Initialize clients
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const hf = new InferenceClient(HF_API_KEY);
-const tryAcquireModelCall = createHourlyLimiter();
 
 // Validate input
 function validateInput(response: unknown): { valid: boolean, error?: string } {
@@ -111,7 +104,9 @@ serve(async (req) => {
           headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
         });
       }
-      if (!tryAcquireModelCall(user_id)) return tooManyRequests(CORS_HEADERS, { is_complete: false });
+      if (!(await reserveModelCall(supabase, user_id, 'onboarding-greeting'))) {
+        return tooManyRequests(CORS_HEADERS, { is_complete: false });
+      }
 
       const chatMessages = [{ role: 'system', content: onboardingPrompt }];
       const hfResult = await hf.chatCompletion({
@@ -141,12 +136,11 @@ serve(async (req) => {
       });
     }
 
-    if (!tryAcquireModelCall(user_id)) return tooManyRequests(CORS_HEADERS, { is_complete: false });
+    if (!(await reserveModelCall(supabase, user_id, 'onboarding-reply'))) {
+      return tooManyRequests(CORS_HEADERS, { is_complete: false });
+    }
 
-    // Store the reply before calling the model, then count this account's replies in the
-    // last hour. Each request counts after its own insert has committed, so the request
-    // that pushes the account past the cap always sees it, across function instances too.
-    const { data: reserved, error: reserveError } = await supabase
+    const { data: storedReply, error: storeError } = await supabase
       .from('messages')
       .insert([
         {
@@ -161,20 +155,7 @@ serve(async (req) => {
       ])
       .select('message_id')
       .single();
-    if (reserveError || !reserved) throw new Error('Failed to store messages');
-
-    const { data: recentReplies, error: quotaError } = await supabase
-      .from('messages')
-      .select('message_id')
-      .eq('user_id', user_id)
-      .eq('topic', 'onboarding')
-      .eq('sender_type', 'student')
-      .gte('message_date', new Date(Date.now() - MODEL_QUOTA_WINDOW_MS).toISOString())
-      .limit(MODEL_CALLS_PER_HOUR + 1);
-    if (quotaError) throw new Error('Failed to check usage');
-    if ((recentReplies?.length ?? 0) > MODEL_CALLS_PER_HOUR) {
-      return tooManyRequests(CORS_HEADERS, { is_complete: false });
-    }
+    if (storeError || !storedReply) throw new Error('Failed to store messages');
 
     // Fetch only the most recent history
     const { data: recent, error: msgError } = await supabase
@@ -185,7 +166,7 @@ serve(async (req) => {
       .limit(MAX_HISTORY_MESSAGES);
     if (msgError) throw new Error('Failed to fetch messages');
     const history = (recent ?? [])
-      .filter((m) => m.message_id !== reserved.message_id)
+      .filter((m) => m.message_id !== storedReply.message_id)
       .slice(0, MAX_HISTORY_MESSAGES - 1)
       .reverse();
 
