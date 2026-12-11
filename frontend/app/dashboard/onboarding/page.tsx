@@ -26,6 +26,37 @@ export default function Onboarding() {
   const hasFetchedInitial = useRef(false);
   const router = useRouter();
 
+  async function fetchAIMessage(payload: { user_id: string; response?: string }, retry = 0) {
+    setError(null);
+    try {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session?.access_token) throw new Error('Not signed in');
+      const res = await axios.post(API_URL, payload, {
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+      const { message, is_complete } = res.data;
+
+      setMessages((prev): Message[] => {
+        if (prev.some(msg => msg.sender === 'ai' && msg.text === message)) {
+          return prev;
+        }
+        const aiText = typeof message === 'string' ? message : '';
+        const newMessages: Message[] = [...prev, { sender: 'ai', text: aiText }];
+        setQuestionCount(newMessages.filter(msg => msg.sender === 'ai').length);
+        return newMessages;
+      });
+
+      setIsComplete(is_complete);
+    } catch (err) {
+      if (retry >= 3) {
+        setError('Something went wrong. Please try again or type another answer.');
+      }
+    }
+  }
+
   useEffect(() => {
     if (chatRef.current) {
       chatRef.current.scrollTop = chatRef.current.scrollHeight;
@@ -47,47 +78,17 @@ export default function Onboarding() {
 
   useEffect(() => {
     if (isComplete) {
-      router.push('/dashboard/review_onboarding', { state: { messages } });
+      router.push('/dashboard/review_onboarding');
     }
   }, [isComplete, router]);
-
-  async function fetchAIMessage(payload: { user_id: string; response?: string }, retry = 0) {
-    setError(null);
-    try {
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (!session?.access_token) throw new Error('Not signed in');
-      const res = await axios.post(API_URL, payload, {
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
-      const { message, is_complete } = res.data;
-
-      setMessages(prev => {
-        if (prev.some(msg => msg.sender === 'ai' && msg.text === message)) {
-          return prev;
-        }
-        const newMessages = [...prev, { sender: 'ai', text: message }];
-        setQuestionCount(newMessages.filter(msg => msg.sender === 'ai').length);
-        return newMessages;
-      });
-
-      setIsComplete(is_complete);
-    } catch (err) {
-      if (retry >= 3) {
-        setError('Something went wrong. Please try again or type another answer.');
-      }
-    }
-  }
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || typing || isComplete) return;
     setTyping(true);
     const sanitized = sanitizeInput(input);
-    setMessages(prev => {
-      const newMessages = [...prev, { sender: 'student', text: sanitized }];
+    setMessages((prev): Message[] => {
+      const newMessages: Message[] = [...prev, { sender: 'student', text: sanitized }];
       setQuestionCount(newMessages.filter(msg => msg.sender === 'ai').length);
       if (questionCount >= 7) {
         setIsComplete(true);

@@ -13,8 +13,8 @@
  * (main.ts lines 184-203). This file forwards that same request to the
  * function entrypoint, which is the worker script.
  */
-import * as jose from "https://deno.land/x/jose@v4.13.1/index.ts";
-import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import * as jose from "npm:jose@6.3.1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 
 const JWT_SECRET_PLACEHOLDER = "test-jwt-secret-placeholder";
 const HF_API_KEY_PLACEHOLDER = "hf-api-key-placeholder";

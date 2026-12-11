@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabaseClient } from '@/utils/supabase/client';
+import { createClient } from '@/utils/supabase/client';
 import Link from 'next/link';
+
+const supabaseClient = createClient();
 
 export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
