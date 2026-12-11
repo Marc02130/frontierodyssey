@@ -1,7 +1,12 @@
 import { createClient } from '@/utils/supabase/server';
 import { redirect } from 'next/navigation';
 
-export default async function ChallengePage({ params }: { params: { challenge_id: string } }) {
+export default async function ChallengePage({
+  params,
+}: {
+  params: Promise<{ challenge_id: string }>;
+}) {
+  const { challenge_id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -12,7 +17,7 @@ export default async function ChallengePage({ params }: { params: { challenge_id
   const { data: challenge, error } = await supabase
     .from('challenges')
     .select('title, subject, theme, tasks, exploration')
-    .eq('challenge_id', params.challenge_id)
+    .eq('challenge_id', challenge_id)
     .single();
 
   if (error || !challenge) {

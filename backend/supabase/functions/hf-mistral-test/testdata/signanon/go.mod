@@ -1,5 +1,5 @@
 module signanon
 
-go 1.22
+go 1.27
 
-require github.com/golang-jwt/jwt/v5 v5.2.2
+require github.com/golang-jwt/jwt/v5 v5.4.0

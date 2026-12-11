@@ -1,9 +1,18 @@
 import Link from 'next/link';
 
+// Without a generated Database type, current supabase-js parses an embed as an
+// array. PostgREST still returns one object for a many-to-one challenge row.
+type EmbeddedTitle = { title: string } | { title: string }[] | null | undefined;
+
 type Challenge = {
   challenge_id: string;
-  challenges: { title: string };
+  challenges: EmbeddedTitle;
 };
+
+export function embeddedTitle(value: EmbeddedTitle): string {
+  if (!value) return '';
+  return Array.isArray(value) ? (value[0]?.title ?? '') : value.title;
+}
 
 export default function ChallengeList({ challenges }: { challenges: Challenge[] }) {
   return (
@@ -16,9 +25,9 @@ export default function ChallengeList({ challenges }: { challenges: Challenge[] 
             <Link
               href={`/dashboard/challenges/${item.challenge_id}`}
               className="text-indigo-600 hover:underline"
-              aria-label={`View challenge: ${item.challenges.title}`}
+              aria-label={`View challenge: ${embeddedTitle(item.challenges)}`}
             >
-              {item.challenges.title}
+              {embeddedTitle(item.challenges)}
             </Link>
           </li>
         ))

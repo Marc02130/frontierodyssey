@@ -1,6 +1,7 @@
 import { createClient } from '@/utils/supabase/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { embeddedTitle } from '../components/ChallengeList';
 
 export default async function DashboardHome() {
   const supabase = await createClient();
@@ -69,8 +70,8 @@ export default async function DashboardHome() {
             {masteryLogs && masteryLogs.length > 0 ? (
               <ul className="mt-2">
                 {masteryLogs.map((log) => (
-                  <li key={log.challenge_id} className="py-1" aria-label={`Mastery Level for ${log.challenges.title}`}>
-                    {log.challenges.title}: {log.mastery_level}% ({log.task_completion_count} tasks)
+                  <li key={log.challenge_id} className="py-1" aria-label={`Mastery Level for ${embeddedTitle(log.challenges)}`}>
+                    {embeddedTitle(log.challenges)}: {log.mastery_level}% ({log.task_completion_count} tasks)
                   </li>
                 ))}
               </ul>
@@ -97,9 +98,9 @@ export default async function DashboardHome() {
                     <Link
                       href={`/dashboard/challenges/${item.challenge_id}`}
                       className="text-indigo-600 hover:underline"
-                      aria-label={`Start challenge: ${item.challenges.title}`}
+                      aria-label={`Start challenge: ${embeddedTitle(item.challenges)}`}
                     >
-                      {item.challenges.title}
+                      {embeddedTitle(item.challenges)}
                     </Link>
                   </li>
                 ))}
@@ -125,9 +126,9 @@ export default async function DashboardHome() {
                     <Link
                       href={`/dashboard/challenges/${item.challenge_id}`}
                       className="text-indigo-600 hover:underline"
-                      aria-label={`Resume challenge: ${item.challenges.title}`}
+                      aria-label={`Resume challenge: ${embeddedTitle(item.challenges)}`}
                     >
-                      {item.challenges.title}
+                      {embeddedTitle(item.challenges)}
                     </Link>
                   </li>
                 ))}

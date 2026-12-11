@@ -1,5 +1,4 @@
 // Import required modules
-import { serve } from 'serve';
 import { InferenceClient } from '@huggingface/inference';
 import { createClient } from '@supabase/supabase-js';
 import { onboardingPrompt } from './prompts.ts';
@@ -34,7 +33,7 @@ function validateInput(response: unknown): { valid: boolean, error?: string } {
 }
 
 // Main handler
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
@@ -207,8 +206,9 @@ serve(async (req) => {
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
     });
   } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
     console.error('Error:', {
-      message: err.message,
+      message,
       user_id: user_id || 'unknown',
       response: response || 'none',
     });

@@ -1,6 +1,7 @@
 import { createClient } from '@/utils/supabase/server';
 import { redirect } from 'next/navigation';
 import ChallengeList from '@/app/components/ChallengeList';
+import { isoHoursAgo } from '@/utils/clock';
 
 export default async function OnHoldChallenges() {
   const supabase = await createClient();
@@ -15,7 +16,7 @@ export default async function OnHoldChallenges() {
     .select('challenge_id, challenges(title)')
     .eq('user_id', user.id)
     .eq('is_completed', false)
-    .lt('last_updated', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+    .lt('last_updated', isoHoursAgo(24));
 
   return (
     <div className="p-6">

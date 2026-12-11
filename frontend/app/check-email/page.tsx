@@ -1,6 +1,17 @@
+"use client";
+
+import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 export default function CheckEmailPage() {
+  return (
+    <Suspense>
+      <CheckEmailContent />
+    </Suspense>
+  );
+}
+
+function CheckEmailContent() {
   const searchParams = useSearchParams();
   const email = searchParams.get('email');
 

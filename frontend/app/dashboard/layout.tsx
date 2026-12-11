@@ -1,6 +1,7 @@
 import { createClient } from '@/utils/supabase/server';
 import Header from '../components/Header';
 import Sidebar from '../components/Sidebar';
+import { isoHoursAgo } from '@/utils/clock';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -43,7 +44,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     .select('challenge_id', { count: 'exact' })
     .eq('user_id', user.id)
     .eq('is_completed', false)
-    .lt('last_updated', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+    .lt('last_updated', isoHoursAgo(24));
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">

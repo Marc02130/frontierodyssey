@@ -11,11 +11,11 @@ PG_BIN="/usr/lib/postgresql/16/bin"
 PG_PORT="${PG_PORT:-54329}"
 API_PORT="${API_PORT:-3001}"
 DATA_DIR="${DATA_DIR:-/tmp/user-profile-rls-pg}"
-POSTGREST_BIN="${POSTGREST_BIN:-/tmp/postgrest-v12.2.11/postgrest}"
+POSTGREST_BIN="${POSTGREST_BIN:-/tmp/postgrest-v16.8/postgrest}"
 DB_NAME="frontier_test"
 
 if [[ ! -x "$POSTGREST_BIN" ]]; then
-  echo "PostgREST 12.2.11 is required at $POSTGREST_BIN" >&2
+  echo "PostgREST 16.8 is required at $POSTGREST_BIN" >&2
   exit 1
 fi
 

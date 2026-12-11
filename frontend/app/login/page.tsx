@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import Link from 'next/link';
@@ -8,6 +8,14 @@ import Link from 'next/link';
 const supabaseClient = createClient();
 
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -93,7 +101,7 @@ export default function LoginPage() {
         throw userInfoError;
       }
 
-      if (userInfo && data.onboarded) {
+      if (userInfo?.onboarded) {
         router.push('/dashboard');
       } else {
         router.push('/dashboard/onboarding');

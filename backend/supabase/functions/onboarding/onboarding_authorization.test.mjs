@@ -2,11 +2,11 @@
  * Authorization tests for the onboarding edge function.
  *
  * They exercise the deployed handler (backend/supabase/functions/onboarding/index.ts)
- * against PostgREST 12.2.12 and PostgreSQL, with the roles and grants from
+ * against PostgREST 16.8 and PostgreSQL, with the roles and grants from
  * supabase/postgres init (service_role BYPASSRLS; anon and authenticated granted
  * on public tables) and auth.uid()/auth.role() from supabase/auth v2.170.0.
  *
- * The Hugging Face client is @huggingface/inference 3.10.0, pinned by
+ * The Hugging Face client is @huggingface/inference 4.14.2, pinned by
  * backend/supabase/functions/onboarding/deno.json. Its chatCompletion posts the
  * message array to router.huggingface.co after reading the model mapping from
  * huggingface.co. Those two hosts are answered locally so the transcript bytes
@@ -193,6 +193,8 @@ async function resetDatabase() {
   const applicable = fifth.split('COMMENT ON COLUMN public.challenges.difficulty_level')[0];
   fs.writeFileSync('/tmp/onboarding-authz-000005.sql', applicable);
   await psqlFile('/tmp/onboarding-authz-000005.sql');
+  // The handler records every model attempt in model_calls before the provider.
+  await psql(`SET ROLE supabase_admin;\n\\i ${ROOT}/backend/supabase/migrations/000007_model_calls.sql\n`);
 }
 
 function seedSql() {

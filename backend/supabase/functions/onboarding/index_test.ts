@@ -4,8 +4,8 @@
  * function accepts the public anon key. These tests fail until a request that
  * only carries that key is refused before any outbound call.
  */
-import * as jose from "https://deno.land/x/jose@v4.13.1/index.ts";
-import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import * as jose from "npm:jose@6.3.1";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 
 const JWT_SECRET_PLACEHOLDER = "test-jwt-secret-placeholder";
 const ENTRYPOINT = "http://127.0.0.1:8000/onboarding";

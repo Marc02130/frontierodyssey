@@ -1,4 +1,3 @@
-import { serve } from "serve";
 import { createClient } from "@supabase/supabase-js";
 import { authenticatedUser, reserveModelCall, tooManyRequests } from "../_shared/model_quota.ts";
 
@@ -42,7 +41,7 @@ async function hasSmokeTestSecret(req: Request): Promise<boolean> {
   return diff === 0;
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (!(await hasSmokeTestSecret(req))) return json({ error: "Not found" }, 404);
 
   const user = await authenticatedUser(req, db());
