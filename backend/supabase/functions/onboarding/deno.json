@@ -8,7 +8,7 @@
       "deploy": "supabase functions deploy onboarding"
     },
     "imports": {
-      "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2.120.0",
-      "@huggingface/inference": "https://esm.sh/@huggingface/inference@4.14.2"
+      "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2.121.0",
+      "@huggingface/inference": "https://esm.sh/@huggingface/inference@4.14.3"
     }
   }

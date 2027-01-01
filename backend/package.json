@@ -10,8 +10,8 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@huggingface/inference": "^4.14.2",
-    "axios": "^1.22.0",
+    "@huggingface/inference": "^4.14.3",
+    "axios": "^1.23.0",
     "dotenv": "^18.0.10"
   }
 }

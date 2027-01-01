@@ -22,28 +22,28 @@
     }
   },
   "redirects": {
-    "https://esm.sh/@huggingface/jinja@%5E0.5.13?target=denonext": "https://esm.sh/@huggingface/jinja@0.5.13?target=denonext",
-    "https://esm.sh/@huggingface/tasks@%5E0.22.36?target=denonext": "https://esm.sh/@huggingface/tasks@0.22.47?target=denonext",
-    "https://esm.sh/iceberg-js@%5E0.8.1?target=denonext": "https://esm.sh/iceberg-js@0.8.1?target=denonext"
+    "https://esm.sh/@huggingface/jinja@^0.5.13?target=denonext": "https://esm.sh/@huggingface/jinja@0.5.13?target=denonext",
+    "https://esm.sh/@huggingface/tasks@^0.22.56?target=denonext": "https://esm.sh/@huggingface/tasks@0.22.78?target=denonext",
+    "https://esm.sh/iceberg-js@^0.8.1?target=denonext": "https://esm.sh/iceberg-js@0.8.1?target=denonext"
   },
   "remote": {
-    "https://esm.sh/@huggingface/inference@4.14.2": "3c1ecedf4d428d043c58b55c02b1b005d6ecfc9fbae862bad7878a73528a47d5",
-    "https://esm.sh/@huggingface/inference@4.14.2/denonext/inference.mjs": "12dad49eca01ba159941c17eed09b2cc9841cf4b290520fd6bbcfbbf1a4e5873",
+    "https://esm.sh/@huggingface/inference@4.14.3": "9c0982b848552c90035c44942e72e14154a707116a649d6b3a2adb5db8b5d7b7",
+    "https://esm.sh/@huggingface/inference@4.14.3/denonext/inference.mjs": "5ac42c810430f1783913a8e31d6bd868aa2477eb868f0208efe92ed6a872c171",
     "https://esm.sh/@huggingface/jinja@0.5.13/denonext/jinja.mjs": "770c69e9c1519cdb6d72d9c0e92e6844cf3918ee231b45c84e7822123d9cf717",
     "https://esm.sh/@huggingface/jinja@0.5.13?target=denonext": "e46fe92c2bfac32e48e59d8a509227d71efb8205108edb5551c7896f05945cf8",
-    "https://esm.sh/@huggingface/tasks@0.22.47/denonext/tasks.mjs": "75cbf5eeca19a481de7b6d5036d689a4855226286e3f70c01d15060414309f30",
-    "https://esm.sh/@huggingface/tasks@0.22.47?target=denonext": "bd2b211d638b097aeb52354b8572a2d01e01549f42c24c75ceb9d21960cd0ac6",
-    "https://esm.sh/@supabase/auth-js@2.120.0/denonext/auth-js.mjs": "76bf4e685114093300b274fee23ffce8a16b0dd5700e828c0cce17838ee9cc29",
-    "https://esm.sh/@supabase/functions-js@2.120.0/denonext/functions-js.mjs": "566a1a26d3caae3d01fa60f0fa24f1cab32ca2e52086dcc8afb4720c9b20415f",
+    "https://esm.sh/@huggingface/tasks@0.22.78/denonext/tasks.mjs": "315aef7472ec29d45b8be630f1cd311e7781d50d8b2d27f7c7396f20afe4db7e",
+    "https://esm.sh/@huggingface/tasks@0.22.78?target=denonext": "88ed8d44290ec07af8041dbd8d47485589ce066cd3a7bcf37acfb5e3ddb7276a",
+    "https://esm.sh/@supabase/auth-js@2.121.0/denonext/auth-js.mjs": "f9e2225076aae8752c88f0de630aff6e8fd163afff32dd671204478d2045f8ea",
+    "https://esm.sh/@supabase/functions-js@2.121.0/denonext/functions-js.mjs": "b8247332e3154c0300eb24c41356bf4fea4f75bb241c018af63a31a66f3c861c",
     "https://esm.sh/@supabase/phoenix@0.4.5/denonext/phoenix.mjs": "40bd2a70829cd847848baac58e635bacd83fd62188f6624b44e2c295341004eb",
-    "https://esm.sh/@supabase/postgrest-js@2.120.0/denonext/postgrest-js.mjs": "8244785eb31adceaea1c9ea7b79c1f65579c1a0cbaaa0b126cba61d9094e47f4",
-    "https://esm.sh/@supabase/realtime-js@2.120.0/denonext/realtime-js.mjs": "7c126a2aac8dd7e28fdc26e688e8e53245b0caab1a667bd801947b4f22cdbb75",
-    "https://esm.sh/@supabase/storage-js@2.120.0/denonext/storage-js.mjs": "e72f8889d5958136e2898d4f89ad1e648ee2e61496028f86743bcb1431c84f0e",
-    "https://esm.sh/@supabase/supabase-js@2.120.0": "484d542d0bfa5fdc7cd2051ba452646d88c9d420128faf83d6a19f78d53c5e24",
-    "https://esm.sh/@supabase/supabase-js@2.120.0/denonext/dist/tracingRegistry.mjs": "ae3da2ce4f5d55a7d9af203ca091a8efeab5039156579fd925f19c69cccc6471",
-    "https://esm.sh/@supabase/supabase-js@2.120.0/denonext/supabase-js.mjs": "26ab6371b856250feb1ce1798824e56b88b38edc88863cffc697ca2e6fe424a7",
+    "https://esm.sh/@supabase/postgrest-js@2.121.0/denonext/postgrest-js.mjs": "0066708a9ebaa45baeb0c1ca2bdfb083b893577bdb095cd8ccca54298de39938",
+    "https://esm.sh/@supabase/realtime-js@2.121.0/denonext/realtime-js.mjs": "2b398598cd2089a996f55e801fba1e313a576c5b7e0d619504af074b3c303264",
+    "https://esm.sh/@supabase/storage-js@2.121.0/denonext/storage-js.mjs": "018c64ec2a1e1a533f45dfcf83522caf9de5e752a8a12a187fce9d98a1206e6a",
+    "https://esm.sh/@supabase/supabase-js@2.121.0": "08b9b5f91e81806f5b8bbeea9951f7e8c271694b56f67faee42af1bb96be1242",
+    "https://esm.sh/@supabase/supabase-js@2.121.0/denonext/dist/tracingRegistry.mjs": "825fb7e6455dc9fc03051737b3e14b7f176d8da10e0bc6e75796a29979032cbb",
+    "https://esm.sh/@supabase/supabase-js@2.121.0/denonext/supabase-js.mjs": "41f3d1525f04317d2a797c22315d1faddd714e2a6741d7388dc4d2098e4fa0bf",
     "https://esm.sh/iceberg-js@0.8.1/denonext/iceberg-js.mjs": "d839d81a2e3966500ca2cdd0c1cb458e9608bacfc91f7bb67a69b2e878dcdb4f",
     "https://esm.sh/iceberg-js@0.8.1?target=denonext": "58c849d7fe2bf4eca4a84eb501e83c161a7d8c34ca1bec15a962b3bec3062633",
-    "https://esm.sh/tslib@2.8.1/denonext/tslib.mjs": "c38da5dd6da6281964435002ce204cd586634fe3bdfb24a0ee116f48cf3292e9"
+    "https://esm.sh/tslib@2.8.1/denonext/tslib.mjs": "ebce3cd5facb654623020337f867b426ba95f71596ba87acc9e6c6f4e55905ca"
   }
 }

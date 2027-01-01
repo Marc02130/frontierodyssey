@@ -2,11 +2,11 @@
  * Authorization tests for the onboarding edge function.
  *
  * They exercise the deployed handler (backend/supabase/functions/onboarding/index.ts)
- * against PostgREST 16.8 and PostgreSQL, with the roles and grants from
+ * against PostgREST 18.0 and PostgreSQL, with the roles and grants from
  * supabase/postgres init (service_role BYPASSRLS; anon and authenticated granted
  * on public tables) and auth.uid()/auth.role() from supabase/auth v2.170.0.
  *
- * The Hugging Face client is @huggingface/inference 4.14.2, pinned by
+ * The Hugging Face client is @huggingface/inference 4.14.3, pinned by
  * backend/supabase/functions/onboarding/deno.json. Its chatCompletion posts the
  * message array to router.huggingface.co after reading the model mapping from
  * huggingface.co. Those two hosts are answered locally so the transcript bytes
